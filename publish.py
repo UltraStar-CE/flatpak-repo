@@ -29,6 +29,15 @@ def gh_asset(asset):
             f"{RELEASES}/assets/{int(asset['id'])}"]
 
 
+def bundle_names(assets, tag):
+    # Use one complete pair from this release. Prefer the stable download URLs.
+    for suffix in ("", "-" + tag[1:]):
+        names = [f"USCE-linux-flatpak-{arch}{suffix}.flatpak" for arch in ARCHES]
+        if all(name in assets for name in names):
+            return names
+    return []
+
+
 def collect(directory):
     directory.mkdir()
     pages = json.loads(subprocess.check_output(
@@ -43,8 +52,8 @@ def collect(directory):
         except ValueError:
             continue
         assets = {asset["name"]: asset for asset in release["assets"]}
-        bundles = [f"USCE-linux-flatpak-{arch}-{tag[1:]}.flatpak" for arch in ARCHES]
-        if all(name in assets for name in bundles):
+        bundles = bundle_names(assets, tag)
+        if bundles:
             candidates.append((order, release, assets, bundles))
 
     try:

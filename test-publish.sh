@@ -1,6 +1,18 @@
 #!/usr/bin/env bash
 set -euo pipefail
 source_dir="$(cd "$(dirname "$0")" && pwd)"
+PYTHONPATH="$source_dir" python3 -B - <<'PY'
+from publish import bundle_names
+
+tag = "v2026.12.1"
+current = ["USCE-linux-flatpak-x86_64.flatpak", "USCE-linux-flatpak-aarch64.flatpak"]
+legacy = [name.replace(".flatpak", "-2026.12.1.flatpak") for name in current]
+assert bundle_names(current + legacy, tag) == current
+assert bundle_names(legacy, tag) == legacy
+assert not bundle_names([current[0], legacy[1]], tag)
+assert not bundle_names(legacy, "v2026.12.2")
+PY
+
 fixture="$(mktemp -d)"
 trap 'gpgconf --kill gpg-agent; rm -rf -- "$fixture"' EXIT
 export GNUPGHOME="$fixture/gnupg"
